@@ -1,0 +1,23 @@
+---
+title: "IntroductionLecture"
+format: html
+editor: visual
+---
+
+Sveio er en god plass å pendle fra, går i alle retninger.
+
+## Kapittel 1
+
+Choices are influenced by two counteracting forces that organize
+activities in space:
+▶ transportation costs
+▶ agglomeration economies / klynge fordeler
+
+Klynge fordelene kan trekke opp konsentarsjoner opp mot andre bedrifter.
+
+Marshall er viktig for klynge fordeler:
+
+▶ Marshall’s important contribution can be summarized by “the process
+of learning, sharing, and matching” (basically Open innovation/Tillegne seg kunnskap som en kan bruke videre i bedriften/virksomehten).
+
+-   Eksternalitet: Oppstår når økonomiske aktiviteter påvirker hverandre (positivt eller negativt) uten at det fanger opp gjennom markedet.

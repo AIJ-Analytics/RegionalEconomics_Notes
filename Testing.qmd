@@ -1,0 +1,587 @@
+---
+title: "Assignment 1 MSB104 Group 1:"
+subtitle: "GDP and Demograpich in 5 EU-Countries"
+author: "Antonio Isa Jakobsen & Ivan Stordal"
+date: last-modified
+date-format: "dddd D MMM, YYYY"
+csl: hvl_apa7_stil_bokmal_v1.csl
+lang: en-GB
+format:
+  html: default
+  typst:
+    papersize: a4
+  pdf: 
+    documentclass: article
+    number-sections: true
+    keep-tex: true
+    papersize: A4
+    fig-pos: "H"
+abstract: ""
+editor: 
+  markdown: 
+    wrap: sentence
+echo: false
+bibliography: MSB104Assignments.bib
+---
+
+# Part A
+
+Eurostat is the statistical office of the European Union, responsible for collecting and publishing harmonized statistics across EU member states and associated countries.
+Their datasets are designed to be impartial, reliable, and comparable across regions and time [@zotero-item-293].
+
+In this assignment, we have analyzed five countries: France (FR), Sweden (SE), Hungary (HU), Portugal (PT), and Latvia (LV).
+The focus is on sub-national data related to GDP (Gross Domestic Product) and population (demographic information), covering the years 2000 - 2023.
+
+## Explanation of GDB and Demographic Data (DEMO)
+
+Source: [@zotero-item-290]
+
+### GDP (Gross Domestic Product)
+
+The data for gdp used values expressed in millions of euros.
+
+The data sett is organized according to the NUTS classification (Nomenclature of Territorial Units for Statistics), which divides geographic areas into three levels:
+
+NUTS1: Country level.
+We got assigned, France (FR), Portugal (PT), Sweden (SE), Hungary (HU), and Latvia (LV).
+
+NUTS2: Regions within each country.
+
+NUTS3: Smaller regions within NUTS2 areas.
+
+#### Time period and content:
+
+For NUTS2 regions, data is available from 2000 to 2023, covering GDP, total value added, and total employment.
+
+For NUTS3 and other variables, the reference period is 2000 to 2022, although some countries have voluntarily submitted data for 2023.
+
+When it comes to the accuracy will larger region have higher accuracy.
+Therefore, data at the NUTS2 level will be more reliable than at the NUTS3 level.
+
+### Explanation of DEMO (Demographic Data)
+
+Souce: [@zotero-item-289]
+
+When it comes to the Demographic data sett, we used variables such as Year, population by sex, age, and region of residence.
+
+Age was included as a total, without breaking it down into specific age groups.
+Sex was also treated as a single variable, representing the total population rather than separating by male and female.
+This approach was based on the assignment instructions (only want Total population).
+
+### Data-set downloading
+
+Downloading the data file: When downloading the data, the options "Add flag as a separate sheet" and "Add summary as a separate sheet" were selected to include additional metadata, but also make it easier to choose which sheet the code should go for.
+We had previously removed certain data that we did not intend to use further, and to avoid confusion or accidental inclusion, we chose to delete the remaining data entirely.
+
+### Missing Data in GDP
+
+### Latvia:
+
+LV005 to LV00X: Have data from 2000 to 2022, but no values in 2023.
+
+LV00A to LV00C: No data available for the entire period from 2000 to 2023.
+
+LV003 to LV009: No data in 2000, but values are present from 2001 to 2023.
+
+### Hungary:
+
+HUZZZ: No data available at all.
+
+All Hungarian units lack data in 2000, but begin to show values form 2001 onward.
+
+### Portugal:
+
+PT191-PT196 and PT1A-PT1D: Data is available from 2021 to 2023, but missing before 2021.
+
+### Missing Data in Demo
+
+### France:
+
+FRY50: No data from 2000 to 2013, but the values appear from 2014 to 2023.
+
+FRY10: Data available from 2013 to 2023, but there is no values before 2013.
+
+FRXXX: No data at all from 2000 to 2023.
+
+### Latvia:
+
+LV00A to LV00C: No demographic data from 2000 to 2023.
+
+LV003 to LV009: Missing data in 2000, but values exist from 2001 to 2023.
+
+### Portugal:
+
+PT191-PT196 and PT1A-PT1D: Only have demographic data in 2023.
+
+### Hungary:
+
+All units lack demographic data in 2000, but begin to show values from 2001 onward.
+
+## Explaining the Causes of Missing Data
+
+Latvia has several gaps in both GDP and demographic data.
+Regions LV005 to LV00X contain data from 2000 to 2022 but lack values for 2023, most likely due to delayed reporting to Eurostat.
+Regions LV00A to LV00C have no data at all for the entire period 2000–2023, for either GDP or demographics.
+These areas may be undefined or excluded from the NUTS3 structure.
+Additionally, LV003 to LV009 are missing data in 2000 but show values from 2001 onward, suggesting a gradual expansion of reporting.
+
+All Hungarian regions lack GDP and demographic data for the year 2000, with values beginning to appear from 2001.
+This may be due to Hungary starting full reporting to Eurostat in 2001, or the harmonization of national statistical routines following EU alignment.
+Region HUZZZ has no GDP data at all and may be a technical placeholder or non-standard region not included in the official NUTS structure.
+
+Portugal shows missing data in newer regions.
+Specifically, PT191–PT196 and PT1A–PT1D only have GDP data from 2021 to 2023, and demographic data only in 2023.
+This suggests that these regions were recently created or reclassified within the NUTS system and therefore lack historical data.
+It may also be due to delayed integration into Eurostat reporting.
+
+France has several regions with missing demographic data.
+Region FRY50 lacks data from 2000 to 2013 but shows values from 2014 onward.
+FRY10 has data from 2013 to 2023 but nothing before 2013.
+Region FRXXX has no data at all and may be a test code, undefined region, or technical error in the dataset.
+These gaps may be due to administrative changes in regional boundaries or delayed reporting.
+
+Sweden generally has good data coverage, but some smaller regions at the NUTS3 level may lack data due to confidentiality or low population, which prevents Eurostat from publishing figures to protect privacy.
+It’s also possible that some regions have experienced delayed reporting or limited historical coverage, especially in the early years of the dataset.
+
+## Library
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(readxl)
+library(dplyr)
+library(ggplot2)
+library(flextable)
+library(vtable)
+library(dineq)
+```
+
+## GDP per Capita Calculation:
+
+```{r}
+# Here we load the GDP file from sheet 1, and initially read it as text to avoid unnecessary errors such as thousand separators or incorrect decimals, etc. This can be changed later, which will be necessary for processing the GDP data.
+gdp <- read_excel("nama_10r_3gdp.xlsx", sheet = "Sheet 1", col_types = "text")
+
+# Here we remove the row that was used as column headers, and instead assign the name region_number to the first column and region to the second.
+gdp <- gdp[-1,] 
+names(gdp)[1] <- "region_nummer"
+names(gdp)[2] <- "region"
+
+# Here we set up how we want the table to look, so we use pivot_longer to tidy/transform it into a long format. The final part, where we filter out the years, is because we only want to keep the valid ones. If we skip that step, we'll end up with 'Time' under Year and 'Paris' under GDP in the first row for each geographic region.
+gdp <- gdp |> 
+  pivot_longer(
+    cols = -c(region, region_nummer),
+    names_to = "year",
+    values_to = "gdp_EUR"
+    )
+
+# Here we view the model in a separate document
+view(gdp)
+```
+
+```{r}
+demo <- read_excel("demo_r_pjanaggr3.xlsx", sheet = "Sheet 1", col_types = "text")
+
+
+# We remove the first column and then assign it the name region_number, followed by naming the second column region.
+demo <- demo[-1,] 
+names(demo)[1] <- "region_nummer"
+names(demo)[2] <- "region"
+
+
+# What we’ve done differently here is to include -c(region, region_number) in the cols argument. We did this because both variables should be retained as fixed variables in the dataset.
+demo <- demo |> 
+  pivot_longer(
+    cols = -c(region, region_nummer),
+    names_to = "year",
+    values_to = "population"
+  )
+
+# Here we display the table on its own again
+view(demo)
+```
+
+## Combining the Excel files gdp and demo
+
+```{r}
+# We've used the command keep = FALSE. The reason is that if we had used keep = TRUE, we would end up with two variables for year — namely year.x and year.y. In this case, that's unnecessary, and the same applies to region_number. In our case, it wouldn't make a difference whether we include the command or not, but we did it to build good habits. #1e6 represents 1 000 000.
+
+samlet <- left_join(
+  gdp, demo, by = join_by(region, year, region_nummer), keep = FALSE)
+
+# What’s happening here is that we’re mutating parts of the code to produce the final result for GDPC. We start by converting gdp_EUR from character to numeric data. We’ve also decided to rename gdp_EUR to gdp_EUR_Mil to reflect that it represents values in millions — which is why you see it being multiplied by 1e6, equivalent to 1 million. Then we convert population to numeric as well and calculate GDPC.
+ samlet <- samlet %>%
+    mutate(
+    gdp_EUR = as.numeric(gdp_EUR),
+    gdp_EUR_Mil = gdp_EUR * 1e6,
+    population = as.numeric(population),
+    GDPC = gdp_EUR_Mil / population
+  )
+ 
+ # We rearrange the rows a bit to make it look better — in this case, organized by country. 
+ samlet <- samlet %>%
+   mutate(
+     Country = substr(region_nummer, 1, 2), .before = 2)
+ 
+ samlet <- samlet %>%
+   mutate(
+     NUTS2 = (str_sub(region_nummer, start= 1L, end = 4L)), .before = 2)
+ 
+# Here we wanted to try a different code that produces exactly the same result as the two above. In this case, we chose to switch the position of population to make the table look better. We also found out that it were to many variables so we reduced it down to 8 (from 9), since region is explained in a way in Region_nummer and NUTS2. We also wanted to take away country, ut we found out it was little bit to hard to take it away when we come down to the graph (Average GDP per Capita by Country).
+  samlet <- samlet %>%
+  relocate(population, .before = gdp_EUR) |> 
+      select(-region)
+# Here we just wanted to show that all the variables are characters (chr). What we need to do now is convert gdp and population into numeric values so they can be used in the formula shown under the code chunk.
+ head(samlet, 15)
+```
+
+```{r}
+# The code for samlet shows that there are NA values in the document. By using the command sum(is.na(samlet)), we can see how many NA values are present, in this case, 2,174.
+sum(is.na(samlet))
+```
+
+## Descriptive Statistics
+
+```{r}
+#By using samlet <- na.omit(samlet), all rows containing at least one NA value will be removed. After that, we change the name from samlet to ginigdp to make it easier for us.
+samlet <- na.omit(samlet)
+ginigdp <- samlet
+```
+
+```{r}
+# This table provides descriptive statistics for Country, GDP, population, and GDPC
+samlet %>%
+  vtable::st(data = ., out = "return") |>
+  as_flextable(
+    show_coltype = FALSE,
+    max_row = 30
+  ) |>
+  line_spacing(space = 0.3) |>
+  delete_part("footer")
+
+```
+
+## Descriptive Statistics for GDPC
+
+```{r}
+# The assignment states that we should include only GDPC, excluding the other variables. Therefore, we’ve adjusted the code above using select(GDPC), which allows us to isolate this variable.
+samlet %>%
+  select(GDPC) %>%
+  vtable::st(data = ., out = "return") |>
+  as_flextable(
+    show_coltype = FALSE,
+    max_row = 30
+  ) |>
+  line_spacing(space = 0.3) |>
+  delete_part("footer")
+
+```
+
+The descriptive statistics show that there are 3,684 observations (regions/years).
+
+The average GDP per capita is €25,030.
+
+The standard deviation is €12,739, indicating how much the values vary around the mean.
+
+The lowest GDP per capita is €1,850, while the highest is €139,643.
+
+Pctl.
+25 is €19,273, meaning that 25% of the values fall below this level.
+
+Pctl.
+75 is €29,961, meaning that 75% of the values fall below this level, or that 25% are above it.
+
+## Histogram for GDPC
+
+```{r}
+# Here we group by country, and then calculate avg_GDPC, which is the average GDP per capita. We also remove any rows that contain NA values. 
+land_data <- samlet %>%
+  group_by(Country) %>%
+  summarise(
+    avg_GDPC = mean(GDPC, na.rm = TRUE)
+  )
+
+# Here we rearrange the order on the x-axis and add a y-axis, where we choose the color of the bars. Then we set titles for the chart, as well as labels for the x- and y-axes.
+ggplot(land_data, aes(x = reorder(Country, avg_GDPC), y = avg_GDPC)) +
+  geom_col(fill = "red") +
+  labs(
+    title = "Average GDP per Capita by Country",
+    x = "Country",
+    y = "GDP per Capita (EUR)"
+  ) 
+```
+
+By creating a histogram, it becomes possible to categorize the different countries based on their GDP per capita, providing a clearer overview of the descriptive statistics.
+The graph illustrates how countries are distributed according to their average GDP per capita, making it easier to compare their economic standing.
+The histogram shows that Sweden has the highest GDP per capita in euros, followed by France, which is relatively close but still noticeably behind.
+Next is Portugal, ranking above both Hungary and Latvia, with Latvia having the lowest GDP per capita among the countries shown.
+By looking at the Y-axis, one can see how many countries fall within each GDP range, offering insight into the overall distribution.
+This visual representation helps identify which countries are economically stronger, which fall in the middle, and which are lagging behind.
+
+# Part B: Regional Inequity
+
+## Literature review
+
+The paper @lessmann2017 investigates how income inequality within countries evolves over time, and whether it can be measured using satellite data on nighttime lights.
+They argue that lights from space can be a practical substitute for economic activity, especially where official records are missing or unreliable.
+They first estimate a relationship between light and income that corrects for two issues with satellite data.
+One issue is very bright pixels that “top out” and overwhelms the sensor.
+The other issue is very dark pixels that shows as zeros.
+Therefore, they tie predictions to each country’s average income and controlling for satellite and country characteristics.
+Using this model, they predict regional GDP per capita for 3,166 first-level regions in 180 countries from 1992 to 2012 and compute standard population-weighted dispersion measures.
+
+Inequality that is measured from the model’s predictions matches the official regional data pretty well.
+It is clearly better than using night-lights by themselves.
+In some places the light-based approach may even be closer to true.
+Price-adjusted numbers reflects the difference more than nominal statistics, which can overstate gaps because local prices vary.
+
+In the period 1990s to the 2000s the regional gap inside around two-thirds of countries got smaller.
+However, a minority that includes both rich and poor economies saw a divergence.
+When the authors modeled the data, the results show a "N-shaped" link between a country's development level and how unequal its different regions are.
+Inequality seems to rise at low income levels, fall at middle to high levels and rise again when at the very highest levels.
+Some national features seem to have a connection with this pattern.
+Inequality is linked to factors such as higher natural-resource revenues, openness to trade, large amounts of foreign aid and high transport costs.
+Meanwhile less inequality is linked to having more arable land, a federal political system and stronger education and skills.
+The authors emphasize that these findings are a correlation and not proof of cause and effect.
+However, they still argue that night-lights show a credible and comparable way to track inequality around the world after careful corrections.
+
+## Gini Coefficient Calculation
+
+```{r}
+# What happens here is that we first convert the dataset samlet into a new one called ginigdp (this name can be changed if needed). Then we rename region_nummer to NUTS2 to make the context more meaningful. Next, we use na.omit to remove any rows containing NA values.
+# After that, the data is grouped by NUTS2 and year, followed by a summarise step based on these two columns. The command count = n() calculates the number of rows in each group, and the Gini function computes the Gini coefficient. In this case, gdp is treated as income, and population is used as the weight.
+
+ginigdp <- samlet %>% 
+  
+  na.omit %>%  
+  group_by(NUTS2, year) %>%  
+  summarise(Count = n(),
+            gini = gini.wtd(GDPC, weights = population))
+head(ginigdp, 10)
+```
+
+## France
+
+```{r}
+#Gini France
+ginigdp %>%
+  filter(startsWith(NUTS2, "FR")) %>%
+ggplot(mapping = aes(x = year, y = gini, colour = NUTS2)) + 
+  geom_point(mapping = aes())
+```
+
+## Portugal
+
+```{r}
+#Gini Portugal
+ginigdp %>%
+  filter(startsWith(NUTS2, "PT")) %>%
+ggplot(mapping = aes(x = year, y = gini, colour = NUTS2)) + 
+  geom_point(mapping = aes())
+```
+
+## Sweden
+
+```{r}
+#Gini Sweden
+ginigdp %>%
+  filter(startsWith(NUTS2, "SE")) %>%
+ggplot(mapping = aes(x = year, y = gini, colour = NUTS2)) + 
+  geom_point(mapping = aes())
+```
+
+## Hungary
+
+```{r}
+#Gini Hungary
+ginigdp %>%
+  filter(startsWith(NUTS2, "HU")) %>%
+ggplot(mapping = aes(x = year, y = gini, colour = NUTS2)) + 
+  geom_point(mapping = aes())
+```
+
+## Latvia
+
+```{r}
+#Gini Latvia
+#Latvia’s NUTS2 classification has not changed, LV00 still represents the entire country, and no regions were “lost” in 2023.
+ginigdp %>%
+  filter(startsWith(NUTS2, "LV")) %>%
+ggplot(mapping = aes(x = year, y = gini, colour = NUTS2)) + 
+  geom_point(mapping = aes())
+```
+
+```{r}
+#Since Latvia is missing data for 2023, we take the NUTS3 level data and calculate the yearly growth from the year 2000 - 2022.
+gini_descriptive <- ginigdp %>%
+  mutate(country = substr(NUTS2, 1, 2)) %>%
+  group_by(country) %>%
+  summarise(
+    mean_gini   = mean(gini, na.rm = TRUE),
+    median_gini = median(gini, na.rm = TRUE),
+    std.dev_gini     = sd(gini, na.rm = TRUE),
+    min_gini    = min(gini, na.rm = TRUE),
+    max_gini    = max(gini, na.rm = TRUE),
+    n_obs       = n()
+  ) %>%
+  arrange(desc(mean_gini))
+
+gini_descriptive
+```
+
+```{r}
+lv <- samlet %>%
+  filter(NUTS2 == "LV00", region_nummer %in% c("LV005", "LV009")) %>%
+  arrange(region_nummer, year)
+
+```
+
+```{r}
+lv_growth_simple <- lv %>%
+  group_by(region_nummer) %>%
+  mutate(
+    gdpc_growth = (GDPC / lag(GDPC)) - 1,
+    pop_growth  = (population / lag(population)) - 1
+  ) %>%
+  summarise(
+    mean_gdpc_growth = mean(gdpc_growth, na.rm = TRUE),
+    mean_pop_growth  = mean(pop_growth,  na.rm = TRUE),
+    .groups = "drop"
+  )
+
+lv_growth_simple
+```
+
+```{r}
+
+# We tried to multiply 2022 LV005 and LV009 with the mean_gdpc_growth, but in this code wouldn't it work. What this code does is that 2022 = 2023 which make it useless to have in our data. 
+
+# Here we take take the calculated average growth and multiply it by the data from 2022 to find estimated data for 2023.
+
+lv_2023 <- lv %>%
+  filter(year == 2022) %>%
+  left_join(lv_growth_simple, by = "region_nummer") %>%
+  mutate(
+    year = 2023,
+    GDPC = GDPC * (1 + mean_gdpc_growth),
+    population = round(population * (1 + mean_pop_growth))
+  )
+
+lv_2023
+```
+
+```{r}
+
+# Since we didn't found any data for 2023 this code will give the wrong answear, but if we had found the right data, this code would be used further to give our gini data for Latvia
+
+# This gives us the following Gini for 2023:
+
+gini_lv_2023 <- gini.wtd(
+  x = lv_2023$GDPC,
+  weights = lv_2023$population
+)
+
+gini_lv_2023
+```
+
+# Discussion
+
+The generated gini coefficients illustrate the regional inequality of income at the NUTS2 level across our provided countries over the time period of 2000 - 2023.
+Although each country show distinct dynamics, we do have some general observations.
+We notice that the western european countries (France, Sweden and Portugal) show a lower gini dispersion compared to the eastern european countries.
+They on the other hand exhibit more volatility.
+A large anomaly appears in Latvia in 2023, which is likely due to a breakdown in regional classification, which in turn results in only one NUTS2 unit remaining in the dataset.
+We will now take a look at each of the gini coefficients for the different countries.
+
+## France
+
+France seems to have a relatively stable gini with some minor fluctuations.
+France's gini coefficients seem to suggest that there are regional differences and that they remain consistent over time.
+The cause of this could be driven by the large cities strength compared to it's more rural locations.
+However, since there are no drastic fluctuations in the gini, it seems to suggest that there is a long standing regional structure.
+
+## Portugal
+
+Portugal shows a prominent decline over time.
+In the early 2000s Lisbon (PT11) had a consistently higher gini value compared to the other Portugese regions.
+This in turn shows that the economic activity was primarily focused in the capital city.
+However, we can see that over the years the gini has been on a steady decrease which seems to suggest that there is a gradual convergence between its different regions.
+There is a slight increase in the gini around 2020 - 2022 which could stem from a temporary disruption, but overall the trend seems to suggest reduced inequality.
+
+## Sweden
+
+Sweden shows a low and stable gini.
+Stockholm stands out by having close to 0 gini values in the entire time period.
+This indicates a uniform economic structure in the capital region.
+The highest inequality is found in other regions such as SE33 and SE12.
+These regions small fluctuations, however Sweden overall maintain a low and stable dispersion.
+
+## Hungary
+
+Hungary show a different regional pattern compared to the previous countries.
+Budapest (HU11) being the capital show a near 0 across the entire time period.
+The highest inequality is located in other regions, and tops out at HU22.
+It is also observed that the gini rises through the mid 2010s before the stabilize.
+This displays that Hungary has more pronounced and fluctuating regional differences outside its larger cities.
+This seems to suggest that the economic diversity is concentrated more broadly and dispersed.
+
+## Latvia
+
+Latvia on the other hand is a more special case.
+There is only one NUTS2 region in the dataset, which means that the gini coefficient measures internal national inequality rather than across multiple regions.
+The values fluctuates moderately.
+
+We discovered early on that demographic data was missing for Rīga, Kurzeme, and Vidzeme in Latvia.
+For these three regions, only NA values were available from 2000 to 2023, which led to their exclusion from further analysis.
+As a result, only the two remaining regions, Zemgale and Latgale, could be included.
+For these, data was available from 2001 to 2023, meaning that the year 2000 had to be excluded from the analysis.
+
+The only region in Latvia with complete data for the entire period was the Extra-Region NUTS3 (LVZZZ), which had values for all years.
+However, in our analysis, we were unable to calculate data for 2023 for the two remaining variables that could otherwise have been used from 2001 to 2023.
+To include the year 2000 in the analysis, we would have needed to modify or reconstruct the demographic dataset, as it lacked values for that year.
+
+## Implications
+
+Across all of these countries, the results of the gini calculations show that there are clear differences in regional inequality.
+France and Portugal show clear capital centered patterns.
+However France shows that the capital is remaining unequal, and the capital of Portugal is increasingly becoming more and more homogeneous over the time period.
+Sweden has the lowest and most uniform internal dispersion.
+The inequality is focused on other regions and not it's capital.
+Hungary also shows large regional diversity outside its capital.
+This indicates that the economic inequality occurs outside the large metropolian zones.
+Latvia which is only displayed as one region, displays country wide dispersion and not regional dispersion.
+
+When we look at these results together, we can conclude that internal economic heterogeneity does not always mean external economic dominance.
+Capital regions such as Stockholm and Budapest appear as internally uniform our dataset.
+However, more dispersed regions show larger economic variation.
+This difference between intern and extern inequality is important in order to understand regional development patterns and economic inequality within countries.
+
+# Part C
+
+### Use of AI in this assignment
+
+We have throughout this assignment used AI tools to ensure that what we write is correct and that the code we develop performs as intended.
+We primarily use AI as a sparring partner to help us understand the code and how its functions operate, for example, to identify potential errors and explain why those errors occur.
+We also used AI to correct our grammar in our text.
+
+### Software used
+
+We used two AI tools, which were Microsoft Copilot and OpenAI's ChatGPT.
+
+### Model used
+
+Microsoft Copilot is based on advanced language models developed by Microsoft.
+
+OpenAI's GPT-5.
+
+### Prompt strategy
+
+Our prompt strategy focused on asking specific, targeted questions about our code functionality, error handling, and explanation on the functions.
+We also used prompts to get suggestions for improving sentence structure and grammar in our written sections.
+The AI was not used to generate full answers or write large parts of the assignment, but rather to assist in reviewing and improving our own work.
+
+We are aware of HVL’s guidelines for responsible use of AI and have ensured that all AI-generated input has been critically evaluated and adapted to reflect our own understanding and academic integrity.
+
+```{r}
+save(samlet, file = "samlet.RData")
+```
